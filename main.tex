@@ -6,7 +6,7 @@
 \graphicspath{{figures/}}
 
 \title[TCC Apresentação]{Predição de propriedades para materiais\\2D usando aprendizado contrastivo}
-\subtitle{\small Apresentação de Trabalho de Conclusão de Curso (TCC)}
+\subtitle{\small Apresentação de Trabalho de Conclusão de Curso I (TCC I)}
 \author[Luis Filipe Menezes]{%
   \small Luis Filipe Menezes \and Marcos G. Quiles}
 \institute[UNIFESP]{%
@@ -71,7 +71,7 @@
   \begin{itemize}\tightitem
     \item Rótulos de alta fidelidade são escassos.
     \item Redes profundas podem apresentar \textit{overfitting}.
-    \item A generalização fora da distribuição é difícil (\textit{exploitation}).
+    \item A generalização fora da distribuição é difícil (\textit{exploration}).
   \end{itemize}
   \end{block}
 \end{columns}
@@ -215,43 +215,51 @@ Desenvolver, implementar e avaliar modelos contrastivos para predizer propriedad
 \end{frame}
 \begin{frame}{Metodologia proposta -- visão geral}
 \centering
+
 \resizebox{\textwidth}{!}{
-\begin{tikzpicture}[node distance=4mm,
-  phase/.style={rounded corners,draw=ResearchGreen,fill=white,minimum height=14mm,minimum width=26mm,align=center,font=\scriptsize},
-  arrow/.style={-{Stealth[length=2mm]},line width=.7pt,ResearchGreen}]
-
-  \node[phase] (data) {\textbf{C2DB}\\Estruturas 2D};
-  \node[phase,right=of data] (pre) {\textbf{Grafo}\\$G=(V,E)$};
-  \node[phase,right=of pre] (aug) {\textbf{Aumentações}\\Vistas $\tilde G_i,\tilde G_j$};
-  \node[phase,right=of aug] (gnn) {\textbf{Codificador GNN}\\Representações $h_i,h_j$};
-  \node[phase,right=of gnn] (proj) {\textbf{Projetor}\\Embeddings $z_i,z_j$};
-  \node[phase,right=of proj] (loss) {\textbf{Perda contrastiva}\\NT-Xent / SupCon};
-
-  \node[font=\scriptsize\bfseries,text=ResearchGreenDark]
+  \begin{tikzpicture}[node distance=4mm,
+    phase/.style={rounded corners,draw=ResearchGreen,fill=white,minimum height=14mm,minimum width=26mm,align=center,font=\footnotesize},
+    arrow/.style={-{Stealth[length=2mm]},line width=.7pt,ResearchGreen}]
+    
+    \node[phase] (data) {\textbf{C2DB}\\Estruturas 2D};
+    \node[phase,right=of data] (pre) {\textbf{Grafo}\\$G=(V,E)$};
+    \node[phase,right=of pre] (aug) {\textbf{Aumentações}\\Vistas $\tilde G_i,\tilde G_j$};
+    \node[phase,right=of aug] (gnn) {\textbf{Codificador GNN}\\Representações $h_i,h_j$};
+    \node[phase,right=of gnn] (proj) {\textbf{Projetor}\\Embeddings $z_i,z_j$};
+    \node[phase,right=of proj] (loss) {\textbf{Perda contrastiva}\\NT-Xent / SupCon};
+    
+    \node[font=\bfseries,text=ResearchGreenDark]
     at ($(data.north)!0.5!(aug.north)+(0,9mm)$) {Pré-processamento};
-  \node[font=\scriptsize\bfseries,text=ResearchGreenDark]
+    \node[font=\bfseries,text=ResearchGreenDark]
     at ([yshift=9mm]gnn.north) {Rede Encoder};
-  \node[font=\scriptsize\bfseries,text=ResearchGreenDark]
-    at ([yshift=9mm]proj.north) {Rede de projeção};
+    \node[font=\bfseries,text=ResearchGreenDark]
+    at ([yshift=9mm]proj.north) {Cabeça de projeção};
 
-  \draw[densely dashed,ResearchGold,line width=.6pt]
+    \draw[densely dashed,ResearchGold,line width=.6pt]
     ($(aug.east)!0.5!(gnn.west)+(0,11mm)$) -- ($(aug.east)!0.5!(gnn.west)-(0,11mm)$);
   \draw[densely dashed,ResearchGold,line width=.6pt]
     ($(gnn.east)!0.5!(proj.west)+(0,11mm)$) -- ($(gnn.east)!0.5!(proj.west)-(0,11mm)$);
-  \draw[densely dashed,ResearchGold,line width=.6pt]
+    \draw[densely dashed,ResearchGold,line width=.6pt]
     ($(proj.east)!0.5!(loss.west)+(0,11mm)$) -- ($(proj.east)!0.5!(loss.west)-(0,11mm)$);
-
+    
   \draw[arrow] (data)--(pre);
   \draw[arrow] (pre)--(aug);
   \draw[arrow] (aug)--(gnn);
   \draw[arrow] (gnn)--(proj);
   \draw[arrow] (proj)--(loss);
-
+  
   \node[below=12mm of gnn,phase,minimum width=38mm] (ft) {\textbf{Ajuste fino}\\Regressor MLP};
-  \node[right=6mm of ft
-  ,phase,minimum width=38mm] (prop) {\textbf{Propriedades}\\$E_g$, $\Delta H$};
+  \node[right=6mm of ft,phase,minimum width=38mm] (prop) {\textbf{Propriedades}\\$E_g$, $\Delta H$};
+  \node[font=\bfseries,text=ResearchGreenDark] (ds)
+    at ([yshift=-16mm,xshift=18mm]pre.south) {Downstream};
+  \draw[densely dashed,ResearchGold,line width=.6pt]
+  ($(data.south)!0.5!(pre.west)-(0,11mm)$) -- ($(loss.south)!0.5!(loss.west)-(0,11mm)$);
   \draw[arrow] (gnn.south) -- (ft.north);
   \draw[arrow] (ft)--(prop);
+
+  % \node[left=19mm of ds, below=10mm of data] (gnn_img) {\includegraphics[height=5cm]{GNN.png}};
+  % \node[below=3mm of gnn_img]{\textcolor{ResearchGreenDark}{Figura:} Ilustração de uma rede neural baseada em grafos (CGCNN~\cite{Xie2017CGCNN}).};
+  % \draw(gnn_img.east) edge[out=0,in=240,arrow] (gnn.south west);
 \end{tikzpicture}
 }
 \vspace{2mm}
@@ -259,7 +267,7 @@ Desenvolver, implementar e avaliar modelos contrastivos para predizer propriedad
 \end{frame}
 
 \begin{frame}{Representação estrutural por grafos e codificação}
-\begin{columns}[T,onlytextwidth]
+  \begin{columns}[T,onlytextwidth]
   \column{.43\textwidth}
   \begin{block}{Grafo cristalino $G=(V,E)$}
   \begin{itemize}\tightitem
@@ -278,7 +286,7 @@ Desenvolver, implementar e avaliar modelos contrastivos para predizer propriedad
   \begin{figure}
     \centering
     \includegraphics[width=.9\linewidth]{figures/GNN.png}
-    \caption{\scriptsize Ilustração de uma rede neural de grafos (CGCNN~\cite{Xie2017CGCNN}).}
+    \caption{\scriptsize Ilustração de uma rede neural baseada em grafos (CGCNN~\cite{Xie2017CGCNN}).}
   \end{figure}
   \vspace{2mm}
   % \smallsource{A estrutura deve preservar invariância translacional, rotacional e permutacional.}
@@ -290,17 +298,17 @@ Desenvolver, implementar e avaliar modelos contrastivos para predizer propriedad
 \begin{frame}{\textit{Augmentation} em redes cristalinas}
 \begin{columns}[T,onlytextwidth]
   \column{.49\textwidth}
-  \begin{block}{Multimodalidade~\cite{Pinheiro2022}}
-  \begin{itemize}\tightitem
-    \item Diferentes representações (descritores) da mesma estrutura devem ser próximas no espaço latente.
-  \end{itemize}
-  \end{block}
-  \column{.49\textwidth}
   \begin{block}{Aumentações fisicamente plausíveis~\cite{koker2022graph}}
   \begin{itemize}\tightitem
     \item Pequenas perturbações atômicas.
     % \item Deformações elásticas no plano da monocamada.
     \item Operações que preservem composição e coerência física.
+  \end{itemize}
+  \end{block}
+  \column{.49\textwidth}
+  \begin{block}{Multimodalidade~\cite{Pinheiro2022}}
+  \begin{itemize}\tightitem
+    \item Diferentes representações (descritores) da mesma estrutura devem ser próximas no espaço latente.
   \end{itemize}
   \end{block}
 \end{columns}
@@ -317,6 +325,15 @@ Desenvolver, implementar e avaliar modelos contrastivos para predizer propriedad
 \begin{frame}{Treinamento contrastivo}
 \begin{columns}[T,onlytextwidth]
   \column{.49\textwidth}
+  \begin{block}{Cabeça de projeção}
+  \begin{itemize}\tightitem
+    \item Mapeia a representação original para o espaço latente.
+    \item Função de custo contrastiva aplicada sobre embeddings $z_i$ e $z_j$, melhora a qualidade da informação da representação $h_i$ e $h_j$.
+    \item A cabeça de projeção é descartada após o pré-treinamento.
+    % \item Para regressão, propriedades podem ser discretizadas em faixas.
+  \end{itemize}
+  \end{block}
+  \column{.49\textwidth}
   \begin{block}{Função de custo contrastiva}
   \[
   \text{sim}(u, v) = \frac{u\top v}{\|u\|\|v\|}
@@ -332,15 +349,6 @@ Desenvolver, implementar e avaliar modelos contrastivos para predizer propriedad
     % \item Pares positivos: duas vistas da mesma estrutura.
     % \item Pares negativos: demais estruturas do lote.
   % \end{itemize}
-  \end{block}
-  \column{.49\textwidth}
-  \begin{block}{Cabeça de projeção}
-  \begin{itemize}\tightitem
-    \item Mapeia a representação original para o espaço latente.
-    \item Função de custo contrastiva aplicada sobre embeddings $z_i$ e $z_j$, melhora a qualidade da informação da representação $h_i$ e $h_j$.
-    \item A cabeça de projeção é descartada após o pré-treinamento.
-    % \item Para regressão, propriedades podem ser discretizadas em faixas.
-  \end{itemize}
   \end{block}
 \end{columns}
 \end{frame}
@@ -365,7 +373,7 @@ Desenvolver, implementar e avaliar modelos contrastivos para predizer propriedad
   \column{.42\textwidth}
   \metric{Métrica principal}{MAE}{Erro médio absoluto em eV}
   \vspace{2mm}
-  \metric{Métricas adicionais}{$R^2$, RMSE}{Generalização e magnitude do erro}
+  \metric{Métricas adicionais}{\textbf{R²}, RMSE}{Generalização e magnitude do erro}
 \end{columns}
 % \smallsource{A validação deve evitar vazamento entre composições ou estruturas semelhantes.}
 \end{frame}
@@ -401,6 +409,12 @@ Desenvolver, implementar e avaliar modelos contrastivos para predizer propriedad
     % \item Avaliação em tarefas downstream.
     % \item Comparação com modelos supervisionados.
   \end{itemize}
+  \column{.3\textwidth}
+  \begin{figure}
+    \centering
+    \includegraphics[width=0.5\textwidth]{Sem título.pdf}
+    \caption{\scriptsize Referências Bibliográficas.}
+  \end{figure}
 \end{columns}
     \vfill
   \centering
